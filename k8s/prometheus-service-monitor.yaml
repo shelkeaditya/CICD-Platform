@@ -1,0 +1,55 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: cicd-platform
+  namespace: cicd
+  labels:
+    release: prometheus
+spec:
+  selector:
+    matchLabels:
+      app: cicd-platform
+  namespaceSelector:
+    matchNames:
+      - cicd
+  endpoints:
+    - port: http
+      path: /health
+      interval: 15s
+      scrapeTimeout: 5s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cicd-platform-alerts
+  namespace: cicd
+  labels:
+    release: prometheus
+spec:
+  groups:
+    - name: cicd-platform.rules
+      rules:
+        - alert: CicdPlatformDown
+          expr: up{job="cicd-platform"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "cicd-platform is down"
+            description: "cicd-platform has been down for more than 2 minutes."
+        - alert: CicdPlatformHighErrorRate
+          expr: rate(http_requests_total{code=~"5.."}[5m]) > 0.1
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High error rate on cicd-platform"
+            description: "More than 10% of requests are returning 5xx errors."
+        - alert: CicdPlatformHighLatency
+          expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High p95 latency on cicd-platform"
+            description: "95th percentile request latency exceeds 1 second."

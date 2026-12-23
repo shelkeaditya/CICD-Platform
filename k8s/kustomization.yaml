@@ -1,0 +1,15 @@
+resources:
+  - namespace.yaml
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+  - network-policy.yaml
+  - pod-disruption-budget.yaml
+  - hpa.yaml
+  - prometheus-service-monitor.yaml
+  - grafana-dashboard.yaml
+
+images:
+  - name: ghcr.io/shelkeaditya/cicd-platform
+    newName: ghcr.io/shelkeaditya/cicd-platform
+    newTag: latest

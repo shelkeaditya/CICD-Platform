@@ -1,0 +1,22 @@
+{{- if .Values.serviceMonitor.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "cicd-platform.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    release: prometheus
+    {{- include "cicd-platform.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "cicd-platform.selectorLabels" . }}
+  namespaceSelector:
+    matchNames:
+      - {{ .Release.Namespace }}
+  endpoints:
+    - port: http
+      path: /health
+      interval: {{ .Values.serviceMonitor.interval }}
+      scrapeTimeout: 5s
+{{- end }}

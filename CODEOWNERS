@@ -1,0 +1,26 @@
+# Code ownership for the CI/CD Platform repository
+
+# Default owners for everything
+* @shelkeaditya
+
+# Application code
+/app.py @shelkeaditya
+/tests/ @shelkeaditya
+
+# Kubernetes manifests
+/k8s/ @shelkeaditya
+/helm/ @shelkeaditya
+
+# Infrastructure as Code
+/terraform/ @shelkeaditya
+
+# CI/CD
+/.github/ @shelkeaditya
+
+# Scripts
+/scripts/ @shelkeaditya
+
+# Documentation
+/SECURITY.md @shelkeaditya
+/CONTRIBUTING.md @shelkeaditya
+/README.md @shelkeaditya

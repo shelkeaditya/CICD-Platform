@@ -1,323 +1,74 @@
 # CI/CD Platform
 
-A cloud-native Continuous Integration and Continuous Deployment (CI/CD) platform that automates the software delivery pipeline from source code to deployment. The platform streamlines the development workflow by integrating version control, automated builds, testing, containerization, and deployment into a unified pipeline.
-
-![Python](https://img.shields.io/badge/Python-3.10+-blue)
-![Jenkins](https://img.shields.io/badge/Jenkins-CI%2FCD-red)
-![Docker](https://img.shields.io/badge/Docker-Container-blue)
-![Kubernetes](https://img.shields.io/badge/Kubernetes-Orchestration-326CE5)
-![GitHub Actions](https://img.shields.io/badge/GitHub-Actions-black)
-
----
-
-## Overview
-
-The **CI/CD Platform** is designed to automate the software development lifecycle by eliminating manual deployment tasks and ensuring faster, reliable, and consistent software releases.
-
-The platform integrates source control, build automation, testing, containerization, and deployment into a single workflow. Developers can push code changes to a repository, triggering an automated pipeline that builds the application, runs tests, creates Docker images, and deploys the latest version to the target environment.
-
-The project demonstrates modern DevOps practices using tools such as Jenkins, Docker, Kubernetes, GitHub Actions, and Python.
-
----
-
-## Problem Statement
-
-Traditional software deployment often involves manual processes that are time-consuming and error-prone. This platform addresses these challenges by:
-
-- Automating application builds
-- Running tests automatically
-- Building Docker images
-- Deploying applications consistently
-- Reducing deployment failures
-- Improving release frequency
-- Providing continuous feedback throughout the development lifecycle
-
----
-
-## Features
-
-### Continuous Integration
-
-- Automatic build on every commit
-- Source code version control integration
-- Dependency installation
-- Build validation
-- Automated testing
-
-### Continuous Deployment
-
-- Automatic deployment after successful builds
-- Rolling deployments
-- Kubernetes deployment support
-- Docker container deployment
-- Environment-specific configurations
-
-### Pipeline Automation
-
-- Build automation
-- Test execution
-- Docker image creation
-- Container registry integration
-- Deployment automation
-
-### Monitoring
-
-- Build status monitoring
-- Deployment logs
-- Pipeline execution history
-- Job monitoring
-- Failure reporting
-
-### Security
-
-- Credential management
-- Secret handling
-- Secure deployment pipelines
-- Environment isolation
-
----
+A small, working CI/CD platform: a Flask app is tested, scanned, containerised and deployed to a **k3s** cluster by **GitHub Actions**, with AWS free-tier services (provisioned by **Terraform**) handling auth, alerts and cost control.
 
 ## Architecture
 
 ```text
-                   Developer
-                        │
-                        ▼
-                 GitHub Repository
-                        │
-                        ▼
-                  Webhook Trigger
-                        │
-                        ▼
-                    Jenkins Server
-        ┌───────────────┼───────────────┐
-        │               │               │
-        ▼               ▼               ▼
-   Build Project     Run Tests    Static Analysis
-        │
-        ▼
- Build Docker Image
-        │
-        ▼
- Push to Container Registry
-        │
-        ▼
- Kubernetes Deployment
-        │
-        ▼
-     Running Application
+ git push ─► GitHub Actions
+               ├─ test (pytest)
+               ├─ hadolint + Trivy (fails on HIGH/CRITICAL)
+               ├─ build multi-arch image ─► GHCR
+               └─ deploy ─► k3s (Oracle A1, ARM64) ─ Traefik ingress ─► app
+                    │
+                    └─ OIDC ─► AWS IAM role ─► SNS ─► Lambda ─► Discord
+                                        AWS Budgets ─► SNS (cost alerts)
 ```
 
----
+## What's in the repo
 
-## Technology Stack
+| Path | Purpose |
+|---|---|
+| `app.py`, `tests/` | Flask app (`/`, `/health`) and pytest tests |
+| `Dockerfile` | Non-root, gunicorn, healthcheck |
+| `k8s/` | Namespace, Deployment (probes, limits, rolling update), Service, Traefik Ingress |
+| `scripts/install-k3s.sh` | Installs k3s and generates the kubeconfig for CI |
+| `.github/workflows/ci-cd.yml` | Test → scan → push → deploy → notify |
+| `terraform/aws/` | GitHub OIDC role, SNS topic, Lambda→Discord notifier, AWS Budget |
 
-### Source Control
+## AWS services used (all within always-free limits)
 
-- Git
-- GitHub
+| Service | Used for | Free limit |
+|---|---|---|
+| IAM (OIDC) | Keyless auth from GitHub Actions | Free |
+| SNS | Alert topic | 1M publishes/month |
+| Lambda | Forward alerts to Discord | 1M requests/month |
+| Systems Manager Parameter Store | Discord webhook secret | Free (standard parameters) |
+| CloudWatch Logs | Lambda logs (7-day retention) | 5 GB ingestion/month |
+| AWS Budgets | Monthly cost alert | Free for the first budgets |
 
-### CI/CD
+Check current limits: <https://aws.amazon.com/free/>. Accounts created after 15 July 2025 get credits plus a 6-month Free plan; always-free services stay free on both plans.
 
-- Jenkins
-- GitHub Actions
+## Setup
 
-### Backend
+1. **Server**: on the instance, run `./scripts/install-k3s.sh <PUBLIC_IP>`. Open TCP 80, 443, 6443 in the OCI security list.
+2. **DNS**: point `cicd.shelkeaditya.dpdns.org` (or change `k8s/ingress.yaml`) at the server.
+3. **GitHub secrets/vars** (Settings → Secrets and variables → Actions):
+   - secret `KUBECONFIG_B64` = contents of `~/kubeconfig.b64`
+   - create an environment named `production`
+   - make the GHCR package public after the first push (so k3s can pull without a pull secret)
+4. **AWS**:
+   ```bash
+   cd terraform/aws
+   cp terraform.tfvars.example terraform.tfvars   # set alert_email
+   terraform init && terraform apply
+   aws ssm put-parameter --name /cicd-platform/discord-webhook \
+     --type SecureString --value '<discord-webhook-url>'
+   ```
+   Then set repo variables `AWS_ROLE_ARN`, `SNS_TOPIC_ARN` (from `terraform output`) and optionally `AWS_REGION`.
+5. Push to `main`.
 
-- Python
-- Flask
-
-### Containerization
-
-- Docker
-
-### Orchestration
-
-- Kubernetes
-
-### Infrastructure
-
-- Linux
-- Bash
-
-### Cloud
-
-- AWS
-- Kubernetes Cluster
-
----
-
-## ⚙️ Installation
-
-### Clone the Repository
+## Local
 
 ```bash
-git clone https://github.com/shelkeaditya/CICD-Platform.git
-
-cd CICD-Platform
+pip install -r requirements-dev.txt
+pytest -q
+docker build -t cicd-platform . && docker run -p 5000:5000 cicd-platform
 ```
 
-### Create a Virtual Environment
+## Roadmap
 
-**Windows**
-
-```bash
-python -m venv venv
-
-venv\Scripts\activate
-```
-
-**Linux**
-
-```bash
-python3 -m venv venv
-
-source venv/bin/activate
-```
-
-### Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### Configure Environment
-
-Update the required configuration files and environment variables according to your infrastructure.
-
-Example:
-
-```env
-JENKINS_URL=<your-jenkins-url>
-DOCKER_REGISTRY=<your-registry>
-KUBECONFIG=<path-to-kubeconfig>
-```
-
-### Run the Application
-
-```bash
-python app.py
-```
-
-The application will be available at:
-
-```
-http://localhost:5000
-```
-
----
-
-## Docker Deployment
-
-Build the Docker image:
-
-```bash
-docker build -t cicd-platform .
-```
-
-Run the container:
-
-```bash
-docker run -p 5000:5000 cicd-platform
-```
-
----
-
-## Kubernetes Deployment
-
-Apply Kubernetes manifests:
-
-```bash
-kubectl apply -f kubernetes/
-```
-
-Verify deployment:
-
-```bash
-kubectl get deployments
-
-kubectl get pods
-
-kubectl get services
-```
-
----
-
-## Project Structure
-
-```text
-CICD-Platform/
-
-├── app.py
-├── requirements.txt
-├── Jenkinsfile
-├── Dockerfile
-├── docker-compose.yml
-├── kubernetes/
-├── pipelines/
-├── scripts/
-├── config/
-├── templates/
-├── static/
-├── logs/
-└── README.md
-```
-
----
-
-## Pipeline Workflow
-
-1. Developer pushes code to GitHub.
-2. GitHub triggers the CI/CD pipeline.
-3. Jenkins pulls the latest source code.
-4. Dependencies are installed.
-5. Automated tests are executed.
-6. The application is built.
-7. A Docker image is created.
-8. The image is pushed to a container registry.
-9. Kubernetes deploys the updated application.
-10. The deployment status is verified.
-
----
-
-## Future Enhancements
-
-- Blue-Green Deployments
-- Canary Deployments
-- Helm Chart Support
-- Multi-Cluster Deployments
-- SonarQube Integration
-- Security Scanning
-- Automated Rollbacks
-- Slack and Microsoft Teams Notifications
-- Infrastructure as Code using Terraform
-- GitOps Integration with ArgoCD
-
----
-
-## Contributing
-
-Contributions are welcome.
-
-1. Fork the repository.
-2. Create a feature branch.
-
-```bash
-git checkout -b feature/new-feature
-```
-
-3. Commit your changes.
-
-```bash
-git commit -m "Add new feature"
-```
-
-4. Push the branch.
-
-```bash
-git push origin feature/new-feature
-```
-
-5. Open a Pull Request.
-
----
+- Terraform for the Oracle instance (OCI provider) and remote state in S3 + DynamoDB
+- Prometheus + Grafana on k3s, alerts to the same SNS topic
+- Helm chart / Argo CD (GitOps)
+- Staging environment and canary deploys

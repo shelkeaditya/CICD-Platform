@@ -1,0 +1,30 @@
+# Patterns to ignore when building packages.
+# This supports shell glob matching, relative path matching, and
+# negation (prefixed with !). Only one pattern per line.
+.DS_Store
+# Common VCS dirs
+.git/
+.gitignore
+# Common backup files
+*.swp
+*.bak
+*.tmp
+# Version control
+*.orig
+# Editor configs
+.idea/
+.vscode/
+# Testing
+test/
+tests/
+# CI
+.github/
+.gitlab-ci.yml
+.jenkinsfile
+# Packaging
+*.tgz
+*.zip
+# Misc
+*.md
+LICENSE
+README.md

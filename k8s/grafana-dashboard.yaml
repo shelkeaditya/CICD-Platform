@@ -1,0 +1,50 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cicd-platform-grafana-dashboard
+  namespace: cicd
+  labels:
+    grafana_dashboard: "1"
+data:
+  cicd-platform.json: |
+    {
+      "dashboard": {
+        "id": null,
+        "title": "CI/CD Platform",
+        "timezone": "UTC",
+        "panels": [
+          {
+            "type": "stat",
+            "title": "Up Status",
+            "targets": [
+              { "expr": "up{job=\"cicd-platform\"}", "legendFormat": "up" }
+            ],
+            "fieldConfig": {
+              "defaults": {
+                "mappings": [
+                  { "options": { "0": { "text": "DOWN", "color": "red" }, "1": { "text": "UP", "color": "green" } }, "type": "value" }
+                ],
+                "min": 0,
+                "max": 1
+              }
+            }
+          },
+          {
+            "type": "graph",
+            "title": "Request Duration (p95)",
+            "targets": [
+              { "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m]))", "legendFormat": "p95" }
+            ]
+          },
+          {
+            "type": "graph",
+            "title": "HTTP Requests per Second",
+            "targets": [
+              { "expr": "sum(rate(http_requests_total[5m])) by (code)", "legendFormat": "{{code}}" }
+            ]
+          }
+        ],
+        "time": { "from": "now-1h", "to": "now" },
+        "refresh": "30s"
+      }
+    }

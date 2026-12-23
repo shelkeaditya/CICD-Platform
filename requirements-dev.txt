@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest==8.3.4
+bandit==1.7.9
+safety==2.3.5
+prometheus-client==0.21.1
+flasgger==0.9.7.1

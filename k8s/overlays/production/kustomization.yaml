@@ -1,0 +1,14 @@
+resources:
+  - ../../
+  - deployment-patch.yaml
+
+images:
+  - name: ghcr.io/shelkeaditya/cicd-platform
+    newTag: prod-latest
+
+replicas:
+  - name: cicd-platform
+    count: 3
+
+patchesStrategicMerge:
+  - deployment-patch.yaml

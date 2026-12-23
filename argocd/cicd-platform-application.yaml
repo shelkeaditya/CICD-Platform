@@ -1,0 +1,28 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cicd-platform
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/shelkeaditya/CICD-Platform.git
+    targetRevision: HEAD
+    path: helm/cicd-platform
+    helm:
+      values: |
+        replicaCount: 2
+        image:
+          tag: latest
+        ingress:
+          host: cicd.shelkeaditya.dpdns.org
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cicd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - RespectIgnoreDifferences=true

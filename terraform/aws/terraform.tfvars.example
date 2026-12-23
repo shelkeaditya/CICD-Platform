@@ -1,0 +1,14 @@
+alert_email = "you@example.com"
+
+# Remote state (create these resources before first apply)
+# state_bucket      = "your-terraform-state-bucket"
+# state_lock_table  = "your-terraform-lock-table"
+
+# OCI (Oracle Cloud Infrastructure) - k3s instance provisioning
+# oci_tenancy_ocid   = "ocid1.tenancy.oc1....."
+# oci_user_ocid      = "ocid1.user.oc1....."
+# oci_fingerprint    = "aa:bb:cc:..."
+# oci_private_key_path = "~/.oci/oci_api_key.pem"
+# oci_compartment_ocid = "ocid1.compartment.oc1....."
+# oci_ssh_public_key = "ssh-rsa AAAAB3..."
+# oci_boot_image_ocid = "ocid1.image.oc1.ap-mumbai-1....."  # Ubuntu 24.04

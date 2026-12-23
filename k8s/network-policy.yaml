@@ -1,0 +1,28 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cicd-platform-netpol
+  namespace: cicd
+spec:
+  podSelector:
+    matchLabels:
+      app: cicd-platform
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector: {}
+      ports:
+        - protocol: TCP
+          port: 5000
+  egress:
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - protocol: UDP
+          port: 53      # DNS
+        - protocol: TCP
+          port: 53      # DNS
+        - protocol: TCP
+          port: 443     # HTTPS (SSM, SNS, etc.)

@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: default
+  namespace: argocd
+spec:
+  description: Default project for CICD Platform
+  sourceRepos:
+    - https://github.com/shelkeaditya/CICD-Platform.git
+  destinations:
+    - namespace: cicd
+      server: https://kubernetes.default.svc
+    - namespace: cicd-staging
+      server: https://kubernetes.default.svc
+  orphanedResources:
+    ignore: []
+  syncPolicy:
+    automated: {}
+    syncOptions:
+      - Validate=true
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true

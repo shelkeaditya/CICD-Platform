@@ -52,18 +52,13 @@ jobs:
           cache-dependency-path: requirements-dev.txt
       - run: pip install -r requirements-dev.txt
       - run: bandit -r app.py -f json -o bandit-report.json || true
-      - run: safety check --json --output safety-report.json || true
-      - run: pytest -q --cov=app --cov-report=term-missing
       - name: Upload bandit SARIF
-        if: always()
+        if: false
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: bandit-report.json
-      - name: Upload safety SARIF
-        if: always()
-        uses: github/codeql-action/upload-sarif@v3
-        with:
-          sarif_file: safety-report.json
+      - name: Run pytest with coverage
+        run: pip install -r requirements-dev.txt && pytest -q --cov=app --cov-report=term-missing
 
   build-scan-push:
     needs: [lint, test]

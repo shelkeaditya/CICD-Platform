@@ -51,6 +51,7 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-dev.txt
       - run: pip install -r requirements-dev.txt
+      working-directory: /
       - run: bandit -r app.py -f json -o bandit-report.json || true
       - name: Upload bandit SARIF
         if: false
@@ -59,6 +60,7 @@ jobs:
           sarif_file: bandit-report.json
       - name: Run pytest with coverage
         run: pip install -r requirements-dev.txt && pytest -q --cov=app --cov-report=term-missing
+      working-directory: /
 
   build-scan-push:
     needs: [lint, test]

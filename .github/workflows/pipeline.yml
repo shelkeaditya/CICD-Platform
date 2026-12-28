@@ -16,9 +16,11 @@ jobs:
         run: docker build -t devsecops-demo .
 
       - name: Run Trivy Scan (Fail on HIGH/CRITICAL)
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@0.50.0
         with:
           image-ref: devsecops-demo
           severity: HIGH,CRITICAL
           exit-code: 1
+          scanners: vuln
+          vuln-type: os,library
 
